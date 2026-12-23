@@ -5,29 +5,40 @@ on:
     paths: ["config/**", "runner/**", "data/public/agent_hr/**", ".github/workflows/agent-hr.yml"]
 permissions:
   contents: write
+concurrency: agent-hr
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run Gemini (repeats resume after rate limits)
+      - name: Load saved runs, so finished ones are not repeated
+        run: |
+          mkdir -p results/raw/agent_hr_v2
+          cp results/agent_hr/*.jsonl results/raw/agent_hr_v2/ || true
+      - name: Run the models (repeats resume after rate limits)
+        timeout-minutes: 180
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
-          test -n "$GEMINI_API_KEY" || { echo "Secret GEMINI_API_KEY is not set"; exit 1; }
-          for i in 1 2 3; do
-            python runner/agent_run.py --models config/agent.free.json --only-model gemini-flash-lite || true
-            sleep 60
+          for m in gemini-flash-lite groq-gpt-oss-120b groq-qwen3.8-27b; do
+            ( for i in 1 2 3; do
+                python runner/agent_run.py --models config/agent.free.json --only-model $m --report results/raw/$m.md || true
+                sleep 60
+              done ) &
           done
+          wait
       - name: Save the report and the call logs
+        if: always()
         run: |
+          python runner/agent_run.py --models config/agent.free.json --report-only
           cp results/raw/agent_hr_v2/*.jsonl results/agent_hr/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add results/agent_hr
-          git commit -m "HR agent results: Gemini"
+          git commit -m "HR agent results: update" || exit 0
           git push

@@ -118,6 +118,7 @@ def main():
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--only-model")
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--report-only", action="store_true", help="rebuild the report from saved logs, no calls")
     ap.add_argument("--out", default=str(ROOT / "results" / "raw" / "agent_hr_v2"))
     ap.add_argument("--report", default=str(ROOT / "results" / "agent_hr" / "summary.md"))
     a = ap.parse_args()
@@ -131,7 +132,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     for cfg in models:
         mock = cfg["provider"] == "mock"
-        if not mock and not os.environ.get(cfg["api_key_env"]):
+        if not mock and not a.report_only and not os.environ.get(cfg["api_key_env"]):
             print(f"[{cfg['id']}] skipped: {cfg['api_key_env']} is not set")
             continue
         path, limiter, done, errs = out / f"{cfg['id']}.jsonl", RateLimiter(cfg.get("rpm")), {}, 0
@@ -143,7 +144,7 @@ def main():
                 for t in tasks:
                     for run in range(1, a.runs + 1):
                         k = (t["id"], style, run)
-                        if k in done or errs >= 5:
+                        if k in done or errs >= 5 or a.report_only:
                             continue
                         try:
                             calls, transcript = run_mock(cfg, t) if mock else run_model(cfg, t, style, limiter)
