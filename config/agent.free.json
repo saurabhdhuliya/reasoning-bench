@@ -1,0 +1,8 @@
+{
+  "_help": "Tool-calling models on free tiers. api_key_env is the NAME of an environment variable; never put a key here. If a model name is not found, check the provider's model list.",
+  "models": [
+    {"id": "groq-gpt-oss-120b", "provider": "openai", "base_url": "https://api.groq.com/openai/v1", "model": "openai/gpt-oss-120b", "api_key_env": "GROQ_API_KEY", "temperature": 1.0, "rpm": 8},
+    {"id": "groq-qwen3.8-27b", "provider": "openai", "base_url": "https://api.groq.com/openai/v1", "model": "qwen/qwen3.8-27b", "api_key_env": "GROQ_API_KEY", "temperature": 1.0, "rpm": 20},
+    {"id": "gemini-flash-lite", "provider": "openai", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "model": "gemini-3.5-flash-lite", "api_key_env": "GEMINI_API_KEY", "temperature": 1.0, "rpm": 10}
+  ]
+}

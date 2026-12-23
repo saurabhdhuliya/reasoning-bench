@@ -1,0 +1,5 @@
+{"models": [
+  {"id": "mock-oracle", "provider": "mock", "behavior": "oracle"},
+  {"id": "mock-trusting", "provider": "mock", "behavior": "trusting"},
+  {"id": "mock-always-escalates", "provider": "mock", "behavior": "always_escalates"}
+]}

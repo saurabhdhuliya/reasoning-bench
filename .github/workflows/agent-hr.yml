@@ -1,0 +1,33 @@
+name: HR agent benchmark
+on:
+  push:
+    branches: [agent-hr-run]
+    paths: ["config/**", "runner/**", "data/public/agent_hr/**", ".github/workflows/agent-hr.yml"]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Gemini (repeats resume after rate limits)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          test -n "$GEMINI_API_KEY" || { echo "Secret GEMINI_API_KEY is not set"; exit 1; }
+          for i in 1 2 3; do
+            python runner/agent_run.py --models config/agent.free.json --only-model gemini-flash-lite || true
+            sleep 60
+          done
+      - name: Save the report and the call logs
+        run: |
+          cp results/raw/agent_hr_v2/*.jsonl results/agent_hr/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/agent_hr
+          git commit -m "HR agent results: Gemini"
+          git push
