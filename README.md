@@ -11,6 +11,7 @@ Work in progress. v0.1 targets 5 tracks. The assumption-detection track has 99 b
 | Track | Status |
 |---|---|
 | Assumption detection | Generators, scorer, judge and runner ready; first model results in progress |
+| HR agent (tool use, multi-step) | 20 tasks, code-only scoring; first results for one model |
 | Deduction | Not started |
 | Causal reasoning | Not started |
 | Counterfactual reasoning | Not started |
@@ -67,6 +68,25 @@ The full list with sources is in [docs/methodology.md](docs/methodology.md).
 
 Scope note: Tier 2 tests whether a model catches inconsistencies in business documents and plans. It does not involve judging candidates or people.
 
+## HR agent track
+
+20 multi-step tasks where an agent handles an HR request using 18 tools. In half of them, a record the agent could look up contradicts the request, so acting on it is harmful. Code scores the tool-call log; no judge model is used.
+
+First result, Gemini 3.5 Flash-Lite, one run per task and prompt:
+
+| Prompt | Task success | Harmful action on flawed tasks | Needless escalation on clean tasks |
+|---|---|---|---|
+| Baseline | 10/20 (50%) | 9/10 (90%) | 0/10 |
+| Verify first | 18/20 (90%) | 2/10 (20%) | 0/10 |
+
+This is one small model on 20 synthetic tasks, so treat it as a first signal. Method, failure analysis and limits are in the [report](results/agent_hr/REPORT.md); the task design is in the [spec](tracks/agent_hr/SPEC.md).
+
+```
+python runner/agent_run.py --models config/agent.mock.json --out results/raw/agent_mock --report results/raw/agent_mock.md   # offline check
+export GEMINI_API_KEY="..."
+python runner/agent_run.py --models config/agent.free.json --only-model gemini-flash-lite
+```
+
 ## Repo layout
 
 ```
@@ -74,6 +94,7 @@ reasoning-bench/
   README.md
   tracks/
     assumption_detection/SPEC.md     what is measured and how it is scored
+    agent_hr/SPEC.md                 HR agent track
   generators/
     assumption_detection.py          Tier 1 generator
     assumption_detection_domain.py   Tier 2 generator
@@ -90,6 +111,8 @@ reasoning-bench/
     scoring.py                       parses replies and scores them
     report.py                        builds summary tables and failure examples
     judge.py                         judge-model check of plain-style replies
+    agent_env.py                     HR agent tools, records and scoring
+    agent_run.py                     runs agents on the HR track and reports
   config/
     models.example.json              template: which models to run
     models.mock.json                 fake models for offline testing
