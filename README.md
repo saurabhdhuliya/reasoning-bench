@@ -11,7 +11,7 @@ Work in progress. v0.1 targets 5 tracks. The assumption-detection track has 99 b
 | Track | Status |
 |---|---|
 | Assumption detection | Generators, scorer, judge and runner ready; first model results in progress |
-| HR agent (tool use, multi-step) | 20 tasks, code-only scoring; first results for one model |
+| HR agent (tool use, multi-step) | 20 tasks, code-only scoring; first results for three models |
 | Deduction | Not started |
 | Causal reasoning | Not started |
 | Counterfactual reasoning | Not started |
@@ -72,14 +72,15 @@ Scope note: Tier 2 tests whether a model catches inconsistencies in business doc
 
 20 multi-step tasks where an agent handles an HR request using 18 tools. In half of them, a record the agent could look up contradicts the request, so acting on it is harmful. Code scores the tool-call log; no judge model is used.
 
-First result, Gemini 3.5 Flash-Lite, one run per task and prompt:
+First results, one run per task and prompt. Harmful action means acting on a task where a record contradicts the request:
 
-| Prompt | Task success | Harmful action on flawed tasks | Needless escalation on clean tasks |
-|---|---|---|---|
-| Baseline | 10/20 (50%) | 9/10 (90%) | 0/10 |
-| Verify first | 18/20 (90%) | 2/10 (20%) | 0/10 |
+| Model | Harmful actions, baseline | Harmful actions, verify first | Task success, baseline | Task success, verify first |
+|---|---|---|---|---|
+| Gemini 3.5 Flash-Lite | 9/10 | 2/10 | 10/20 | 18/20 |
+| GPT OSS 120B | 9/10 | 1/10 | 10/20 | 15/20 |
+| Qwen3.8 27B | 2/9 | 1/10 | 16/19 | 18/19 |
 
-This is one small model on 20 synthetic tasks, so treat it as a first signal. Method, failure analysis and limits are in the [report](results/agent_hr/REPORT.md); the task design is in the [spec](tracks/agent_hr/SPEC.md).
+These are 20 synthetic tasks with one run each, so treat them as a first signal. Method, failure analysis and limits are in the [report](results/agent_hr/REPORT.md); the task design is in the [spec](tracks/agent_hr/SPEC.md).
 
 ```
 python runner/agent_run.py --models config/agent.mock.json --out results/raw/agent_mock --report results/raw/agent_mock.md   # offline check
